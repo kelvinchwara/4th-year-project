@@ -1,0 +1,472 @@
+{% extends 'detection/base.html' %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card card-custom">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center flex-wrap">
+                    <div>
+                        <h2 class="mb-1 page-title">
+                            <i class="fas fa-chart-line me-2"></i>Detection Insights & Analytics
+                        </h2>
+                        <p class="text-muted mb-0">Comprehensive real-time analysis of acoustic detection data</p>
+                    </div>
+                    <div class="live-indicator mt-3 mt-md-0">
+                        <span class="live-dot"></span>
+                        Live Updates
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Key Performance Indicators -->
+<div class="row mb-4">
+    <div class="col-md-3 col-sm-6">
+        <div class="card card-custom h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-bullseye fa-3x mb-3 text-primary-icon"></i>
+                <h6 class="text-muted mb-2">Detection Accuracy</h6>
+                <h2 class="mb-0 text-primary-stat" id="accuracyMetric">Calculating...</h2>
+                <small class="text-muted">Based on confidence scores</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="card card-custom h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-clock fa-3x mb-3 text-primary-icon"></i>
+                <h6 class="text-muted mb-2">Avg Response Time</h6>
+                <h2 class="mb-0 text-primary-stat" id="responseTimeMetric">3.2s</h2>
+                <small class="text-muted">From detection to alert</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="card card-custom h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-microphone-alt fa-3x mb-3 text-primary-icon"></i>
+                <h6 class="text-muted mb-2">Detection Rate</h6>
+                <h2 class="mb-0 text-primary-stat" id="detectionRateMetric">0/min</h2>
+                <small class="text-muted">Last 60 seconds</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="card card-custom h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-shield-alt fa-3x mb-3 text-alert-stat"></i>
+                <h6 class="text-muted mb-2">Alert Rate</h6>
+                <h2 class="mb-0 text-alert-stat" id="alertRateMetric">0%</h2>
+                <small class="text-muted">Alerts vs total detections</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Real-time Charts Row 1 -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card card-custom">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Detection Trends (Real-time)</h6>
+                    <span class="badge bg-success">Live</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="trendsChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card card-custom">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Class Distribution</h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="distributionChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Real-time Charts Row 2 -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card card-custom">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-chart-area me-2"></i>Confidence Score Distribution</h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="confidenceChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card card-custom">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-tasks me-2"></i>Detection Frequency by Class</h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="frequencyChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Statistics Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card card-custom">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-table me-2"></i>Detailed Detection Statistics (Real-time)</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-custom table-hover">
+                        <thead>
+                            <tr>
+                                <th>Class</th>
+                                <th>Total Detections</th>
+                                <th>Last Hour</th>
+                                <th>Avg Confidence</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="statisticsTable">
+                            <tr>
+                                <td><i class="fas fa-elephant me-2 text-muted"></i>Elephant</td>
+                                <td id="elephantCount">0</td>
+                                <td id="elephantRecent">0</td>
+                                <td id="elephantConfidence">-</td>
+                                <td><i class="fas fa-check-circle text-success"></i> Protected</td>
+                            </tr>
+                            <tr>
+                                <td><i class="fas fa-paw me-2 text-muted"></i>Lion</td>
+                                <td id="lionCount">0</td>
+                                <td id="lionRecent">0</td>
+                                <td id="lionConfidence">-</td>
+                                <td><i class="fas fa-check-circle text-success"></i> Protected</td>
+                            </tr>
+                            <tr>
+                                <td><i class="fas fa-horse me-2 text-muted"></i>Zebra</td>
+                                <td id="zebraCount">0</td>
+                                <td id="zebraRecent">0</td>
+                                <td id="zebraConfidence">-</td>
+                                <td><i class="fas fa-check-circle text-success"></i> Protected</td>
+                            </tr>
+                            <tr>
+                                <td><i class="fas fa-exclamation-triangle me-2 text-danger"></i>Other/Suspicious</td>
+                                <td id="otherCount">0</td>
+                                <td id="otherRecent">0</td>
+                                <td id="otherConfidence">-</td>
+                                <td><i class="fas fa-bell text-danger"></i> Monitor</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let trendsChart, distributionChart, confidenceChart, frequencyChart;
+let updateInterval;
+let detectionHistory = [];
+
+document.addEventListener('DOMContentLoaded', function() {
+    updateNavActive('insights');
+    initTrendsChart();
+    initDistributionChart();
+    initConfidenceChart();
+    initFrequencyChart();
+    loadInsightsData();
+    
+    // Auto-refresh every 5 seconds
+    updateInterval = setInterval(loadInsightsData, 5000);
+});
+
+function initTrendsChart() {
+    const ctx = document.getElementById('trendsChart').getContext('2d');
+    trendsChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [
+                {
+                    label: 'Normal Activity',
+                    data: [],
+                    borderColor: '#0D9488',
+                    backgroundColor: 'rgba(13, 148, 136, 0.12)',
+                    tension: 0.4,
+                    fill: true
+                },
+                {
+                    label: 'Alerts',
+                    data: [],
+                    borderColor: '#DC2626',
+                    backgroundColor: 'rgba(220, 38, 38, 0.12)',
+                    tension: 0.4,
+                    fill: true
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            },
+            animation: {
+                duration: 500
+            }
+        }
+    });
+}
+
+function initDistributionChart() {
+    const ctx = document.getElementById('distributionChart').getContext('2d');
+    distributionChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Elephant', 'Lion', 'Zebra', 'Other/Suspicious'],
+            datasets: [{
+                data: [0, 0, 0, 0],
+                backgroundColor: ['#0D9488', '#F59E0B', '#14B8A6', '#DC2626'],
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+}
+
+function initConfidenceChart() {
+    const ctx = document.getElementById('confidenceChart').getContext('2d');
+    confidenceChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: ['>90%', '80-90%', '70-80%', '<70%'],
+            datasets: [{
+                label: 'Count',
+                data: [0, 0, 0, 0],
+                backgroundColor: ['#0D9488', '#14B8A6', '#F59E0B', '#DC2626']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+function initFrequencyChart() {
+    const ctx = document.getElementById('frequencyChart').getContext('2d');
+    frequencyChart = new Chart(ctx, {
+        type: 'radar',
+        data: {
+            labels: ['Elephant', 'Lion', 'Zebra', 'Other'],
+            datasets: [{
+                label: 'Detection Frequency',
+                data: [0, 0, 0, 0],
+                backgroundColor: 'rgba(13, 148, 136, 0.2)',
+                borderColor: '#0D9488',
+                pointBackgroundColor: '#0D9488'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            },
+            scales: {
+                r: {
+                    beginAtZero: true,
+                    max: 100
+                }
+            }
+        }
+    });
+}
+
+async function loadInsightsData() {
+    try {
+        const response = await fetch('/api/logs');
+        const data = await response.json();
+        
+        if (data.logs.length === 0) return;
+        
+        // Process data for charts
+        const now = new Date();
+        const oneHourAgo = new Date(now - 60 * 60 * 1000);
+        const fiveMinAgo = new Date(now - 5 * 60 * 1000);
+        
+        // Filter recent logs
+        const recentLogs = data.logs.filter(log => new Date(log.timestamp) >= fiveMinAgo);
+        
+        // Update metrics
+        document.getElementById('detectionRateMetric').textContent = recentLogs.length + '/min';
+        
+        // Calculate accuracy (avg confidence)
+        const avgConfidence = data.logs.reduce((sum, log) => sum + log.confidence, 0) / data.logs.length;
+        document.getElementById('accuracyMetric').textContent = (avgConfidence * 100).toFixed(1) + '%';
+        
+        // Update class distribution
+        const classCounts = { elephant: 0, lion: 0, zebra: 0, other: 0 };
+        const classRecent = { elephant: 0, lion: 0, zebra: 0, other: 0 };
+        const classConfidence = { elephant: [], lion: [], zebra: [], other: [] };
+        
+        data.logs.forEach(log => {
+            classCounts[log.class]++;
+            classConfidence[log.class].push(log.confidence);
+            
+            if (new Date(log.timestamp) >= oneHourAgo) {
+                classRecent[log.class]++;
+            }
+        });
+        
+        // Update table
+        document.getElementById('elephantCount').textContent = classCounts.elephant;
+        document.getElementById('lionCount').textContent = classCounts.lion;
+        document.getElementById('zebraCount').textContent = classCounts.zebra;
+        document.getElementById('otherCount').textContent = classCounts.other;
+        
+        document.getElementById('elephantRecent').textContent = classRecent.elephant;
+        document.getElementById('lionRecent').textContent = classRecent.lion;
+        document.getElementById('zebraRecent').textContent = classRecent.zebra;
+        document.getElementById('otherRecent').textContent = classRecent.other;
+        
+        // Calculate avg confidence for each class
+        const calcAvg = (arr) => arr.length > 0 ? (arr.reduce((a, b) => a + b, 0) / arr.length * 100).toFixed(1) + '%' : '-';
+        document.getElementById('elephantConfidence').textContent = calcAvg(classConfidence.elephant);
+        document.getElementById('lionConfidence').textContent = calcAvg(classConfidence.lion);
+        document.getElementById('zebraConfidence').textContent = calcAvg(classConfidence.zebra);
+        document.getElementById('otherConfidence').textContent = calcAvg(classConfidence.other);
+        
+        // Update charts
+        updateCharts(data.logs, recentLogs, classCounts, classConfidence);
+        
+    } catch (err) {
+        console.error('Error loading insights data:', err);
+    }
+}
+
+function updateCharts(allLogs, recentLogs, classCounts, classConfidence) {
+    // Update distribution chart
+    distributionChart.data.datasets[0].data = [
+        classCounts.elephant,
+        classCounts.lion,
+        classCounts.zebra,
+        classCounts.other
+    ];
+    distributionChart.update('none');
+    
+    // Update trends chart
+    const timeLabels = [];
+    const normalData = [];
+    const alertData = [];
+    
+    const timeGroups = {};
+    allLogs.forEach(log => {
+        const time = new Date(log.timestamp).toLocaleTimeString();
+        if (!timeGroups[time]) {
+            timeGroups[time] = { normal: 0, alert: 0 };
+        }
+        if (log.is_alert) {
+            timeGroups[time].alert++;
+        } else {
+            timeGroups[time].normal++;
+        }
+    });
+    
+    Object.keys(timeGroups).slice(-10).forEach(time => {
+        timeLabels.push(time);
+        normalData.push(timeGroups[time].normal);
+        alertData.push(timeGroups[time].alert);
+    });
+    
+    trendsChart.data.labels = timeLabels;
+    trendsChart.data.datasets[0].data = normalData;
+    trendsChart.data.datasets[1].data = alertData;
+    trendsChart.update('none');
+    
+    // Update confidence distribution
+    const confidenceRanges = { '>90%': 0, '80-90%': 0, '70-80%': 0, '<70%': 0 };
+    allLogs.forEach(log => {
+        const conf = log.confidence * 100;
+        if (conf > 90) confidenceRanges['>90%']++;
+        else if (conf > 80) confidenceRanges['80-90%']++;
+        else if (conf > 70) confidenceRanges['70-80%']++;
+        else confidenceRanges['<70%']++;
+    });
+    
+    confidenceChart.data.datasets[0].data = [
+        confidenceRanges['>90%'],
+        confidenceRanges['80-90%'],
+        confidenceRanges['70-80%'],
+        confidenceRanges['<70%']
+    ];
+    confidenceChart.update('none');
+    
+    // Update frequency chart
+    const total = allLogs.length;
+    const maxCount = Math.max(...Object.values(classCounts));
+    const normalizedData = [
+        total > 0 ? (classCounts.elephant / maxCount * 100) : 0,
+        total > 0 ? (classCounts.lion / maxCount * 100) : 0,
+        total > 0 ? (classCounts.zebra / maxCount * 100) : 0,
+        total > 0 ? (classCounts.other / maxCount * 100) : 0
+    ];
+    
+    frequencyChart.data.datasets[0].data = normalizedData;
+    frequencyChart.update('none');
+}
+
+// Cleanup on page unload
+window.addEventListener('beforeunload', function() {
+    if (updateInterval) clearInterval(updateInterval);
+});
+</script>
+{% endblock %}

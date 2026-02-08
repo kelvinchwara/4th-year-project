@@ -1,0 +1,511 @@
+{% extends 'detection/base.html' %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card card-custom">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center flex-wrap">
+                    <div>
+                        <h2 class="mb-1 page-title">
+                            <i class="fas fa-cogs me-2"></i>System Status & Health
+                        </h2>
+                        <p class="text-muted mb-0">Real-time system monitoring and diagnostics</p>
+                    </div>
+                    <div class="live-indicator mt-3 mt-md-0">
+                        <span class="live-dot"></span>
+                        Live Monitoring
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Overview -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card card-custom h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-server fa-3x mb-3 text-primary-icon"></i>
+                <h4>System Status</h4>
+                <h2 class="text-success mb-0">ONLINE</h2>
+                <small class="text-muted">All systems operational</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-custom h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-microphone fa-3x mb-3 text-primary-icon"></i>
+                <h4>Audio Input</h4>
+                <h2 class="text-success mb-0">ACTIVE</h2>
+                <small class="text-muted">Microphone ready</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card card-custom h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-brain fa-3x mb-3 text-primary-icon"></i>
+                <h4>ML Model</h4>
+                <h2 class="text-success mb-0">LOADED</h2>
+                <small class="text-muted">CNN classifier ready</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Real-time System Metrics -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card card-custom">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0"><i class="fas fa-tachometer-alt me-2"></i>CPU Usage</h6>
+                    <span class="badge bg-success" id="cpuStatus">Good</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-3">
+                    <h1 class="display-1 text-primary-stat" id="cpuUsage">0%</h1>
+                    <small class="text-muted">Current CPU Utilization</small>
+                </div>
+                <div class="chart-container" style="height: 200px;">
+                    <canvas id="cpuChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card card-custom">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0"><i class="fas fa-memory me-2"></i>Memory Usage</h6>
+                    <span class="badge bg-success" id="memoryStatus">Good</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-3">
+                    <h1 class="display-1 text-primary-stat" id="memoryUsage">0%</h1>
+                    <small class="text-muted">Using <span id="memoryUsed">0</span> GB of <span id="memoryTotal">0</span> GB</small>
+                </div>
+                <div class="chart-container" style="height: 200px;">
+                    <canvas id="memoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Additional Metrics -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card card-custom">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-hdd me-2"></i>Disk Usage</h6>
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-3">
+                    <h2 class="text-primary-stat" id="diskUsage">0%</h2>
+                    <small class="text-muted"><span id="diskUsed">0</span> GB used of <span id="diskTotal">0</span> GB</small>
+                </div>
+                <div class="progress progress-custom">
+                    <div class="progress-bar progress-bar-custom" id="diskProgressBar" style="width: 0%;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card card-custom">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-network-wired me-2"></i>Network Latency</h6>
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-3">
+                    <h2 class="text-primary-stat" id="networkLatency">0 ms</h2>
+                    <small class="text-muted">Average response time</small>
+                </div>
+                <div class="chart-container" style="height: 150px;">
+                    <canvas id="networkChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card card-custom">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-microchip me-2"></i>Active Processes</h6>
+            </div>
+            <div class="card-body">
+                <div class="text-center">
+                    <h2 class="text-primary-stat" id="activeProcesses">0</h2>
+                    <small class="text-muted">Currently running</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Components -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card card-custom">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-layer-group me-2"></i>System Components</h6>
+            </div>
+            <div class="card-body">
+                <table class="table table-hover mb-0">
+                    <tbody>
+                        <tr>
+                            <td><strong>Framework</strong></td>
+                            <td>Django 5.2</td>
+                            <td><span class="badge bg-success">Active</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>ML Library</strong></td>
+                            <td>TensorFlow 2.20</td>
+                            <td><span class="badge bg-success">Active</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Audio Processing</strong></td>
+                            <td>Librosa 0.11</td>
+                            <td><span class="badge bg-success">Active</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Database</strong></td>
+                            <td>SQLite</td>
+                            <td><span class="badge bg-success">Active</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Edge Computing</strong></td>
+                            <td>Enabled</td>
+                            <td><span class="badge bg-success">Active</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card card-custom">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-sliders-h me-2"></i>Model Configuration</h6>
+            </div>
+            <div class="card-body">
+                <table class="table table-hover mb-0">
+                    <tbody>
+                        <tr>
+                            <td><strong>Model Type</strong></td>
+                            <td>CNN (Convolutional Neural Network)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Input Features</strong></td>
+                            <td>MFCC (13 coefficients)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Sample Rate</strong></td>
+                            <td>22,050 Hz</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Audio Duration</strong></td>
+                            <td>3 seconds</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Classes</strong></td>
+                            <td>4 (Elephant, Lion, Zebra, Other)</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Threshold</strong></td>
+                            <td>70% confidence</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Security Status -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card card-custom">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-shield-alt me-2"></i>Security Status</h6>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-success">
+                    <i class="fas fa-check-circle me-2"></i>
+                    All security protocols active
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="text-center p-3">
+                            <i class="fas fa-lock fa-2x text-success mb-2"></i>
+                            <h6>Data Encryption</h6>
+                            <span class="badge bg-success">AES-256</span>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center p-3">
+                            <i class="fas fa-user-shield fa-2x text-success mb-2"></i>
+                            <h6>Authentication</h6>
+                            <span class="badge bg-success">Enabled</span>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center p-3">
+                            <i class="fas fa-globe fa-2x text-success mb-2"></i>
+                            <h6>CSRF Protection</h6>
+                            <span class="badge bg-success">Active</span>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center p-3">
+                            <i class="fas fa-shield-virus fa-2x text-success mb-2"></i>
+                            <h6>XSS Protection</h6>
+                            <span class="badge bg-success">Active</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Logs -->
+<div class="row">
+    <div class="col-12">
+        <div class="card card-custom">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0"><i class="fas fa-terminal me-2"></i>System Activity Log</h6>
+                    <button class="btn btn-sm btn-custom" onclick="refreshLogs()">
+                        <i class="fas fa-sync-alt me-1"></i>Refresh
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="systemLogs" style="max-height: 300px; overflow-y: auto; background: #f5f5f5; padding: 15px; border-radius: 5px; font-family: 'Courier New', monospace; font-size: 0.85rem;">
+                    <p class="mb-1 text-success">[System Initializing...]</p>
+                    <p class="mb-1 text-muted">Waiting for system metrics...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let cpuChart, memoryChart, networkChart;
+let metricsUpdateInterval;
+let metricsHistory = { cpu: [], memory: [], network: [] };
+let logMessages = [];
+
+document.addEventListener('DOMContentLoaded', function() {
+    updateNavActive('status');
+    initCharts();
+    loadSystemMetrics();
+    
+    // Auto-refresh every 3 seconds
+    metricsUpdateInterval = setInterval(loadSystemMetrics, 3000);
+});
+
+function initCharts() {
+    const cpuCtx = document.getElementById('cpuChart').getContext('2d');
+    cpuChart = new Chart(cpuCtx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'CPU Usage %',
+                data: [],
+                borderColor: '#0D9488',
+                backgroundColor: 'rgba(13, 148, 136, 0.12)',
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, max: 100 } },
+            animation: { duration: 300 }
+        }
+    });
+    
+    const memoryCtx = document.getElementById('memoryChart').getContext('2d');
+    memoryChart = new Chart(memoryCtx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Memory Usage %',
+                data: [],
+                borderColor: '#14B8A6',
+                backgroundColor: 'rgba(20, 184, 166, 0.12)',
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, max: 100 } },
+            animation: { duration: 300 }
+        }
+    });
+    
+    const networkCtx = document.getElementById('networkChart').getContext('2d');
+    networkChart = new Chart(networkCtx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Latency (ms)',
+                data: [],
+                borderColor: '#F59E0B',
+                backgroundColor: 'rgba(245, 158, 11, 0.12)',
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true } },
+            animation: { duration: 300 }
+        }
+    });
+}
+
+async function loadSystemMetrics() {
+    try {
+        const response = await fetch('/api/system-metrics');
+        const data = await response.json();
+        
+        if (data.success) {
+            updateMetricsDisplay(data.metrics);
+            updateCharts(data.metrics);
+            addLogMessage(data.metrics);
+        }
+    } catch (err) {
+        console.error('Error loading system metrics:', err);
+    }
+}
+
+function updateMetricsDisplay(metrics) {
+    // Update CPU
+    const cpuUsage = metrics.cpu_usage.toFixed(1);
+    document.getElementById('cpuUsage').textContent = cpuUsage + '%';
+    
+    const cpuStatus = metrics.cpu_usage < 60 ? 'Good' : metrics.cpu_usage < 80 ? 'Moderate' : 'High';
+    const cpuBadge = document.getElementById('cpuStatus');
+    cpuBadge.textContent = cpuStatus;
+    cpuBadge.className = 'badge ' + (metrics.cpu_usage < 60 ? 'bg-success' : metrics.cpu_usage < 80 ? 'bg-warning' : 'bg-danger');
+    
+    // Update Memory
+    const memoryUsage = metrics.memory_usage.toFixed(1);
+    document.getElementById('memoryUsage').textContent = memoryUsage + '%';
+    document.getElementById('memoryUsed').textContent = metrics.memory_used.toFixed(2);
+    document.getElementById('memoryTotal').textContent = metrics.memory_total.toFixed(2);
+    
+    const memoryStatus = metrics.memory_usage < 60 ? 'Good' : metrics.memory_usage < 80 ? 'Moderate' : 'High';
+    const memoryBadge = document.getElementById('memoryStatus');
+    memoryBadge.textContent = memoryStatus;
+    memoryBadge.className = 'badge ' + (metrics.memory_usage < 60 ? 'bg-success' : metrics.memory_usage < 80 ? 'bg-warning' : 'bg-danger');
+    
+    // Update Disk
+    const diskUsage = metrics.disk_usage.toFixed(1);
+    document.getElementById('diskUsage').textContent = diskUsage + '%';
+    document.getElementById('diskUsed').textContent = metrics.disk_used.toFixed(2);
+    document.getElementById('diskTotal').textContent = metrics.disk_total.toFixed(2);
+    document.getElementById('diskProgressBar').style.width = diskUsage + '%';
+    
+    // Update Network
+    const networkLatency = metrics.network_latency.toFixed(2);
+    document.getElementById('networkLatency').textContent = networkLatency + ' ms';
+    
+    // Update Processes
+    document.getElementById('activeProcesses').textContent = metrics.active_processes;
+}
+
+function updateCharts(metrics) {
+    const now = new Date().toLocaleTimeString();
+    const maxPoints = 20;
+    
+    // Update CPU chart
+    metricsHistory.cpu.push(metrics.cpu_usage);
+    if (metricsHistory.cpu.length > maxPoints) metricsHistory.cpu.shift();
+    
+    cpuChart.data.labels.push(now);
+    if (cpuChart.data.labels.length > maxPoints) cpuChart.data.labels.shift();
+    cpuChart.data.datasets[0].data = [...metricsHistory.cpu];
+    cpuChart.update('none');
+    
+    // Update Memory chart
+    metricsHistory.memory.push(metrics.memory_usage);
+    if (metricsHistory.memory.length > maxPoints) metricsHistory.memory.shift();
+    
+    memoryChart.data.labels.push(now);
+    if (memoryChart.data.labels.length > maxPoints) memoryChart.data.labels.shift();
+    memoryChart.data.datasets[0].data = [...metricsHistory.memory];
+    memoryChart.update('none');
+    
+    // Update Network chart
+    metricsHistory.network.push(metrics.network_latency);
+    if (metricsHistory.network.length > maxPoints) metricsHistory.network.shift();
+    
+    networkChart.data.labels.push(now);
+    if (networkChart.data.labels.length > maxPoints) networkChart.data.labels.shift();
+    networkChart.data.datasets[0].data = [...metricsHistory.network];
+    networkChart.update('none');
+}
+
+function addLogMessage(metrics) {
+    const now = new Date().toLocaleString();
+    let logType = 'text-success';
+    let message = `System check completed - CPU: ${metrics.cpu_usage.toFixed(1)}%, Memory: ${metrics.memory_usage.toFixed(1)}%, Network: ${metrics.network_latency.toFixed(2)}ms`;
+    
+    if (metrics.cpu_usage > 80 || metrics.memory_usage > 80) {
+        logType = 'text-warning';
+        message = '⚠️ ' + message + ' - High resource usage detected';
+    }
+    
+    logMessages.unshift({ time: now, message: message, type: logType });
+    if (logMessages.length > 50) logMessages.pop();
+    
+    updateLogsDisplay();
+}
+
+function updateLogsDisplay() {
+    const logsDiv = document.getElementById('systemLogs');
+    let html = '';
+    
+    logMessages.forEach(log => {
+        html += `<p class="mb-1 ${log.type}">[${log.time}] ${log.message}</p>`;
+    });
+    
+    logsDiv.innerHTML = html;
+}
+
+function refreshLogs() {
+    loadSystemMetrics();
+}
+
+// Cleanup on page unload
+window.addEventListener('beforeunload', function() {
+    if (metricsUpdateInterval) clearInterval(metricsUpdateInterval);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,660 @@
+{% extends 'detection/base.html' %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card card-custom">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center flex-wrap">
+                    <div>
+                        <h2 class="mb-1 page-title">
+                            <i class="fas fa-paw me-2"></i>Wildlife Monitoring Dashboard
+                        </h2>
+                        <p class="text-muted mb-0">
+                            Real-time acoustic surveillance for silent poaching detection
+                        </p>
+                    </div>
+                    <div class="d-flex align-items-center gap-3 mt-3 mt-md-0">
+                        <div class="live-indicator">
+                            <span class="live-dot"></span>
+                            Live Monitoring
+                        </div>
+                        <div class="system-status status-online">
+                            <i class="fas fa-circle me-1"></i>System Online
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 col-sm-6">
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-microphone"></i>
+            </div>
+            <div class="stat-value" id="statTotalDetections">0</div>
+            <div class="stat-label">Total Detections</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="stat-card alert-card">
+            <div class="stat-icon">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <div class="stat-value" id="statAlerts">0</div>
+            <div class="stat-label">Security Alerts</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <div class="stat-value" id="statNormal">0</div>
+            <div class="stat-label">Normal Activity</div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-chart-line"></i>
+            </div>
+            <div class="stat-value" id="statRecent">0</div>
+            <div class="stat-label">Last Hour</div>
+        </div>
+    </div>
+</div>
+
+<!-- Alert Rate Card -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card card-custom">
+            <div class="card-body text-center">
+                <h5 class="mb-3 page-title">
+                    <i class="fas fa-percentage me-2"></i>Alert Rate
+                </h5>
+                <h1 class="display-1 text-primary-stat" id="statAlertRate">0%</h1>
+                <p class="text-muted">Percentage of detections that triggered security alerts</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Detection Area -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card card-custom">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-waveform me-2"></i>Real-time Audio Detection
+                </h5>
+            </div>
+            <div class="card-body text-center">
+                <div class="mb-4">
+                    <button id="recordButton" class="btn btn-record">
+                        <i class="fas fa-microphone me-2"></i>Start Recording
+                    </button>
+                </div>
+                
+                <div id="recordingStatus" class="mb-3" style="display: none;">
+                    <div class="alert alert-info">
+                        <div class="d-flex align-items-center justify-content-center">
+                            <div class="spinner-custom me-3"></div>
+                            <div>
+                                <strong>Recording...</strong>
+                                <p class="mb-0">Capturing 3 seconds of audio</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="processingStatus" class="mb-3" style="display: none;">
+                    <div class="alert alert-warning">
+                        <div class="d-flex align-items-center justify-content-center">
+                            <div class="spinner-custom me-3" style="border-color: rgba(255, 193, 7, 0.1); border-top-color: var(--alert-orange);"></div>
+                            <div>
+                                <strong>Processing...</strong>
+                                <p class="mb-0">Analyzing audio patterns</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Detection Result -->
+                <div id="detectionResult" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card card-custom">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-pie me-2"></i>Class Distribution
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="classDistributionChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reference Sounds Status -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card card-custom">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-database me-2"></i>Reference Sounds Status
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="card h-100 reference-sound-card">
+                            <div class="card-body text-center">
+                                <i class="fas fa-elephant fa-3x mb-3 text-primary-icon"></i>
+                                <h5>Elephant</h5>
+                                <p class="mb-0" id="elephantRefStatus">
+                                    <i class="fas fa-spinner fa-spin"></i> Loading...
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card h-100 reference-sound-card">
+                            <div class="card-body text-center">
+                                <i class="fas fa-paw fa-3x mb-3 text-primary-icon"></i>
+                                <h5>Lion</h5>
+                                <p class="mb-0" id="lionRefStatus">
+                                    <i class="fas fa-spinner fa-spin"></i> Loading...
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card h-100 reference-sound-card">
+                            <div class="card-body text-center">
+                                <i class="fas fa-horse fa-3x mb-3 text-primary-icon"></i>
+                                <h5>Zebra</h5>
+                                <p class="mb-0" id="zebraRefStatus">
+                                    <i class="fas fa-spinner fa-spin"></i> Loading...
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detection Logs -->
+<div class="row">
+    <div class="col-12">
+        <div class="card card-custom">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center flex-wrap">
+                    <h5 class="mb-0">
+                        <i class="fas fa-history me-2"></i>Recent Detections
+                    </h5>
+                    <button class="btn btn-sm btn-custom" onclick="refreshLogs()">
+                        <i class="fas fa-sync-alt me-1"></i>Refresh
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="detectionLogs" style="max-height: 500px; overflow-y: auto;">
+                    <div class="text-center py-5">
+                        <div class="spinner-custom mx-auto mb-3"></div>
+                        <p class="text-muted">Loading detection logs...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Alert Modal -->
+<div class="modal fade" id="alertModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-exclamation-triangle me-2"></i>SECURITY ALERT
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="text-center">
+                    <i class="fas fa-user-secret fa-5x text-danger mb-3"></i>
+                    <h4>Potential Poaching Activity Detected!</h4>
+                    <p class="lead">Suspicious acoustic signal identified</p>
+                    <hr>
+                    <div id="alertDetails"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i>Close
+                </button>
+                <button type="button" class="btn btn-danger" onclick="acknowledgeAlert()">
+                    <i class="fas fa-check me-1"></i>Acknowledge Alert
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let mediaRecorder;
+let audioChunks = [];
+let classDistributionChart;
+let currentAlertId = null;
+let statsUpdateInterval;
+let logsUpdateInterval;
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    updateNavActive('dashboard');
+    loadStatistics();
+    loadDetectionLogs();
+    checkReferenceSounds();
+    initClassDistributionChart();
+    
+    // Set up auto-refresh intervals
+    statsUpdateInterval = setInterval(loadStatistics, 5000);
+    logsUpdateInterval = setInterval(loadDetectionLogs, 10000);
+    setInterval(loadUnreadAlerts, 15000);
+    setInterval(checkReferenceSounds, 30000);
+});
+
+// Record button click handler
+document.getElementById('recordButton').addEventListener('click', function() {
+    if (this.textContent.includes('Start')) {
+        startRecording();
+    } else {
+        this.disabled = true;
+    }
+});
+
+async function startRecording() {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        audioChunks = [];
+        
+        mediaRecorder.ondataavailable = function(event) {
+            audioChunks.push(event.data);
+        };
+        
+        mediaRecorder.onstop = function() {
+            const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+            processAudio(audioBlob);
+        };
+        
+        mediaRecorder.start();
+        
+        // Update UI
+        const recordButton = document.getElementById('recordButton');
+        recordButton.textContent = 'Recording...';
+        recordButton.classList.add('recording');
+        recordButton.disabled = true;
+        
+        document.getElementById('recordingStatus').style.display = 'block';
+        document.getElementById('detectionResult').style.display = 'none';
+        
+        // Stop recording after 3 seconds
+        setTimeout(() => {
+            mediaRecorder.stop();
+            stream.getTracks().forEach(track => track.stop());
+            
+            recordButton.textContent = 'Start Recording';
+            recordButton.classList.remove('recording');
+            recordButton.disabled = false;
+            
+            document.getElementById('recordingStatus').style.display = 'none';
+            document.getElementById('processingStatus').style.display = 'block';
+        }, 3000);
+        
+    } catch (err) {
+        console.error('Error accessing microphone:', err);
+        alert('Error: Could not access microphone. Please ensure you have granted permission.');
+    }
+}
+
+async function processAudio(audioBlob) {
+    try {
+        // Convert blob to base64
+        const reader = new FileReader();
+        reader.readAsDataURL(audioBlob);
+        reader.onloadend = async function() {
+            const base64Audio = reader.result.split(',')[1];
+            
+            const response = await fetch('/api/detect-data', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({
+                    audio_data: base64Audio
+                })
+            });
+            
+            const data = await response.json();
+            document.getElementById('processingStatus').style.display = 'none';
+            
+            if (data.success) {
+                displayResult(data);
+                loadStatistics();
+                loadDetectionLogs();
+                updateClassDistributionChart();
+                loadUnreadAlerts();
+                
+                // Trigger alert if needed
+                if (data.is_alert) {
+                    currentAlertId = data.alert_id;
+                    showSecurityAlert(data);
+                }
+            } else {
+                alert('Error: ' + data.error);
+            }
+        };
+    } catch (err) {
+        console.error('Error processing audio:', err);
+        document.getElementById('processingStatus').style.display = 'none';
+        alert('Error processing audio. Please try again.');
+    }
+}
+
+function displayResult(data) {
+    const resultDiv = document.getElementById('detectionResult');
+    
+    let html = '';
+    
+    if (data.is_alert) {
+        html = `
+            <div class="detection-result result-alert">
+                <div class="text-center">
+                    <i class="fas fa-exclamation-triangle fa-4x mb-3 text-alert-stat"></i>
+                    <h3 class="text-danger">SECURITY ALERT</h3>
+                    <p class="lead mb-2">Suspicious acoustic signal detected</p>
+                    <p class="mb-3">Confidence: ${(data.confidence * 100).toFixed(1)}%</p>
+                    
+                    ${data.sound_comparison ? `
+                    <div class="mt-4 p-3 bg-white rounded">
+                        <h6><i class="fas fa-search me-2"></i>Sound Comparison Results:</h6>
+                        <p class="mb-2"><strong>Best Match:</strong> ${data.sound_comparison.best_match.charAt(0).toUpperCase() + data.sound_comparison.best_match.slice(1)}</p>
+                        <p class="mb-2"><strong>Similarity:</strong> ${(data.sound_comparison.similarity * 100).toFixed(1)}%</p>
+                        <p class="mb-0"><strong>Status:</strong> ${data.sound_comparison.is_match ? '✓ Match Found' : '✗ No Match (Alert Triggered)'}</p>
+                    </div>
+                    ` : ''}
+                    
+                    <div class="mt-4">
+                        <h6>Classification Probabilities:</h6>
+                        ${displayProbabilities(data.all_probabilities)}
+                    </div>
+                </div>
+            </div>
+        `;
+    } else {
+        html = `
+            <div class="detection-result result-normal">
+                <div class="text-center">
+                    <i class="fas fa-check-circle fa-4x mb-3 text-primary-stat"></i>
+                    <h3 class="text-primary-stat">Normal Wildlife Activity</h3>
+                    <p class="lead mb-2">${data.class.charAt(0).toUpperCase() + data.class.slice(1)} detected</p>
+                    <p class="mb-3">Confidence: ${(data.confidence * 100).toFixed(1)}%</p>
+                    
+                    ${data.sound_comparison ? `
+                    <div class="mt-4 p-3 bg-white rounded">
+                        <h6><i class="fas fa-search me-2"></i>Sound Comparison Results:</h6>
+                        <p class="mb-2"><strong>Best Match:</strong> ${data.sound_comparison.best_match.charAt(0).toUpperCase() + data.sound_comparison.best_match.slice(1)}</p>
+                        <p class="mb-2"><strong>Similarity:</strong> ${(data.sound_comparison.similarity * 100).toFixed(1)}%</p>
+                        <p class="mb-0"><strong>Status:</strong> ${data.sound_comparison.is_match ? '✓ Match Confirmed' : '⚠ Low Similarity'}</p>
+                    </div>
+                    ` : ''}
+                    
+                    <div class="mt-4">
+                        <h6>Classification Probabilities:</h6>
+                        ${displayProbabilities(data.all_probabilities)}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    
+    resultDiv.innerHTML = html;
+    resultDiv.style.display = 'block';
+}
+
+function displayProbabilities(probabilities) {
+    let html = '<div class="mt-3">';
+    for (const [cls, prob] of Object.entries(probabilities)) {
+        const percentage = (prob * 100).toFixed(1);
+        const icon = cls === 'other' ? 'fa-exclamation-triangle' : `fa-${cls === 'elephant' ? 'elephant' : cls === 'lion' ? 'paw' : 'horse'}`;
+        const color = cls === 'other' ? 'var(--alert-red)' : 'var(--kws-green)';
+        
+        html += `
+            <div class="mb-2">
+                <div class="d-flex justify-content-between mb-1">
+                    <span><i class="fas ${icon} me-2"></i>${cls.charAt(0).toUpperCase() + cls.slice(1)}</span>
+                    <span>${percentage}%</span>
+                </div>
+                <div class="progress progress-custom">
+                    <div class="progress-bar progress-bar-custom" role="progressbar" 
+                         style="width: ${percentage}%; background-color: ${color};"></div>
+                </div>
+            </div>
+        `;
+    }
+    html += '</div>';
+    return html;
+}
+
+function showSecurityAlert(data) {
+    document.getElementById('alertDetails').innerHTML = `
+        <div class="row text-start">
+            <div class="col-md-6">
+                <p><strong>Detected Class:</strong> ${data.class.charAt(0).toUpperCase() + data.class.slice(1)}</p>
+                <p><strong>Confidence:</strong> ${(data.confidence * 100).toFixed(1)}%</p>
+            </div>
+            <div class="col-md-6">
+                ${data.sound_comparison ? `
+                <p><strong>Best Match:</strong> ${data.sound_comparison.best_match.charAt(0).toUpperCase() + data.sound_comparison.best_match.slice(1)}</p>
+                <p><strong>Similarity:</strong> ${(data.sound_comparison.similarity * 100).toFixed(1)}%</p>
+                ` : ''}
+            </div>
+        </div>
+        <hr>
+        <p class="text-muted">${data.message}</p>
+    `;
+    new bootstrap.Modal(document.getElementById('alertModal')).show();
+}
+
+async function acknowledgeAlert() {
+    if (currentAlertId) {
+        try {
+            await fetch('/api/acknowledge-alert', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({ 
+                    alert_id: currentAlertId,
+                    user: 'Dashboard User'
+                })
+            });
+            bootstrap.Modal.getInstance(document.getElementById('alertModal')).hide();
+            loadUnreadAlerts();
+        } catch (err) {
+            console.error('Error acknowledging alert:', err);
+        }
+    }
+}
+
+async function loadStatistics() {
+    try {
+        const response = await fetch('/api/statistics');
+        const data = await response.json();
+        
+        document.getElementById('statTotalDetections').textContent = data.total_detections;
+        document.getElementById('statAlerts').textContent = data.alerts;
+        document.getElementById('statNormal').textContent = data.normal_activities;
+        document.getElementById('statRecent').textContent = data.recent_detections;
+        document.getElementById('statAlertRate').textContent = data.alert_rate + '%';
+        
+        document.getElementById('totalDetections').textContent = data.total_detections;
+        document.getElementById('totalAlerts').textContent = data.alerts;
+    } catch (err) {
+        console.error('Error loading statistics:', err);
+    }
+}
+
+async function loadDetectionLogs() {
+    try {
+        const response = await fetch('/api/logs');
+        const data = await response.json();
+        
+        const logsDiv = document.getElementById('detectionLogs');
+        
+        if (data.logs.length === 0) {
+            logsDiv.innerHTML = `
+                <div class="text-center py-5">
+                    <i class="fas fa-inbox fa-3x mb-3 text-muted"></i>
+                    <p class="text-muted">No detection logs yet.</p>
+                </div>
+            `;
+            return;
+        }
+        
+        let html = '';
+        for (const log of data.logs) {
+            const alertClass = log.is_alert ? 'alert' : 'normal';
+            const statusIcon = log.is_alert ? 
+                '<span class="status-indicator status-alert"></span>' : 
+                '<span class="status-indicator status-normal"></span>';
+            const timestamp = new Date(log.timestamp).toLocaleString();
+            const badgeClass = log.is_alert ? 'bg-danger' : 'bg-success';
+            
+            html += `
+                <div class="log-item ${alertClass}">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            ${statusIcon}
+                            <strong>${log.class.charAt(0).toUpperCase() + log.class.slice(1)}</strong>
+                            <span class="badge ${badgeClass} ms-2">
+                                ${log.is_alert ? 'ALERT' : 'Normal'}
+                            </span>
+                        </div>
+                        <div class="text-end">
+                            <small class="text-muted d-block">${timestamp}</small>
+                            <span class="badge bg-secondary">${(log.confidence * 100).toFixed(1)}%</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        logsDiv.innerHTML = html;
+    } catch (err) {
+        console.error('Error loading detection logs:', err);
+    }
+}
+
+function refreshLogs() {
+    loadDetectionLogs();
+    loadStatistics();
+}
+
+async function checkReferenceSounds() {
+    try {
+        const response = await fetch('/api/reference-sounds');
+        const data = await response.json();
+        
+        const sounds = ['elephant', 'lion', 'zebra'];
+        sounds.forEach(sound => {
+            const statusEl = document.getElementById(`${sound}RefStatus`);
+            if (data.sounds_loaded[sound]) {
+                statusEl.innerHTML = '<i class="fas fa-check-circle text-success"></i> Loaded';
+            } else {
+                statusEl.innerHTML = '<i class="fas fa-exclamation-circle text-danger"></i> Not Loaded';
+            }
+        });
+    } catch (err) {
+        console.error('Error checking reference sounds:', err);
+    }
+}
+
+function initClassDistributionChart() {
+    const ctx = document.getElementById('classDistributionChart').getContext('2d');
+    classDistributionChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Elephant', 'Lion', 'Zebra', 'Other/Suspicious'],
+            datasets: [{
+                data: [0, 0, 0, 0],
+                backgroundColor: [
+                    '#0D9488',
+                    '#F59E0B',
+                    '#14B8A6',
+                    '#DC2626'
+                ],
+                borderWidth: 2,
+                borderColor: '#ffffff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 20,
+                        usePointStyle: true
+                    }
+                }
+            }
+        }
+    });
+}
+
+async function updateClassDistributionChart() {
+    try {
+        const response = await fetch('/api/statistics');
+        const data = await response.json();
+        
+        if (classDistributionChart) {
+            classDistributionChart.data.datasets[0].data = [
+                data.class_distribution.elephant,
+                data.class_distribution.lion,
+                data.class_distribution.zebra,
+                data.class_distribution.other
+            ];
+            classDistributionChart.update();
+        }
+    } catch (err) {
+        console.error('Error updating chart:', err);
+    }
+}
+
+// Cleanup on page unload
+window.addEventListener('beforeunload', function() {
+    if (statsUpdateInterval) clearInterval(statsUpdateInterval);
+    if (logsUpdateInterval) clearInterval(logsUpdateInterval);
+});
+</script>
+{% endblock %}

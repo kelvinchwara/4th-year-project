@@ -1,0 +1,276 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Wildlife Bioacoustic Detection System{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'detection/css/style.css' %}">
+    <!-- Critical fallback: header, sidebar, wildlife colors -->
+    <style>
+      :root {
+        --wildlife-forest: #1B4332;
+        --wildlife-forest-light: #2D6A4F;
+        --wildlife-leaf: #40916C;
+        --wildlife-sage: #52B788;
+        --wildlife-sage-light: #74C69D;
+        --wildlife-earth: #D4A373;
+        --wildlife-amber: #E9C46A;
+        --wildlife-cream: #FEFAE0;
+        --primary: #0D9488;
+        --primary-dark: #0F766E;
+        --kws-green: #0D9488;
+        --kws-dark-green: #0F766E;
+        --alert-red: #DC2626;
+        --bg-color: #F0FDFA;
+      }
+      body { background: #F8FAF6 !important; color: #1B4332 !important; font-family: 'DM Sans', 'Segoe UI', sans-serif !important; height: 100vh !important; overflow: hidden !important; display: flex !important; flex-direction: column !important; }
+      .site-header { background: linear-gradient(135deg, #1B4332 0%, #2D6A4F 50%, #40916C 100%) !important; color: #fff !important; padding: 1rem 1.5rem !important; }
+      .site-header-title { font-weight: 700 !important; color: #fff !important; }
+      .site-header-tagline { color: rgba(255,255,255,0.85) !important; margin: 0.25rem 0 0 0 !important; font-size: 0.9rem !important; }
+      .sidebar-nav { background: linear-gradient(180deg, #1B4332 0%, #2D6A4F 100%) !important; min-height: calc(100vh - 120px) !important; width: 260px !important; flex-shrink: 0 !important; }
+      .sidebar-link { color: rgba(255,255,255,0.88) !important; padding: 0.75rem 1.25rem !important; display: flex !important; align-items: center !important; gap: 0.75rem !important; text-decoration: none !important; border-left: 3px solid transparent !important; transition: all 0.2s ease !important; }
+      .sidebar-link:hover { background: rgba(255,255,255,0.1) !important; color: #fff !important; border-left-color: #52B788 !important; }
+      .sidebar-link.active { background: rgba(82,183,136,0.35) !important; color: #E9C46A !important; border-left-color: #E9C46A !important; font-weight: 600 !important; }
+      .sidebar-nav-heading, .sidebar-quick-stats-heading { color: #74C69D !important; font-weight: 600 !important; }
+      .sidebar-stat-value { color: #E9C46A !important; font-weight: 700 !important; }
+      .sidebar-stat-value-alert { color: #f0a0a0 !important; }
+      .sidebar-divider { border-color: rgba(116,198,157,0.4) !important; }
+      .main-content { flex: 1 !important; min-height: 0 !important; padding: 1.5rem 2rem !important; background: #F8FAF6 !important; overflow-y: auto !important; }
+      .app-layout { flex: 1 !important; min-height: 0 !important; overflow: hidden !important; display: flex !important; }
+      .text-primary-stat { color: #2D6A4F !important; font-weight: 700 !important; }
+      .text-alert-stat { color: #DC2626 !important; font-weight: 700 !important; }
+    </style>
+</head>
+<body>
+    <!-- Header (no nav links) -->
+    <header class="site-header">
+        <div class="site-header-inner">
+            <div class="site-header-brand">
+                <a href="/" class="site-header-logo">
+                    <span class="site-header-icon"><i class="fas fa-paw"></i></span>
+                    <span class="site-header-title">Wildlife Protection System</span>
+                </a>
+                <p class="site-header-tagline">Bioacoustic Detection · Kenya Wildlife Service</p>
+            </div>
+            <div class="site-header-decoration">
+                <span class="site-header-leaf"><i class="fas fa-leaf"></i></span>
+                <span class="site-header-leaf"><i class="fas fa-seedling"></i></span>
+                <span class="site-header-leaf"><i class="fas fa-leaf"></i></span>
+            </div>
+        </div>
+        <div class="site-header-border"></div>
+    </header>
+
+    <!-- Alert Panel (hidden by default) -->
+    <div class="alert-panel-wrapper" id="alertPanel" style="display: none;">
+        <div class="alert-panel">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5><i class="fas fa-exclamation-triangle me-2"></i>Security Alerts</h5>
+                <button class="btn btn-sm btn-light" onclick="hideAlertPanel()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="alertList">
+                <div class="no-alerts">
+                    <i class="fas fa-check-circle fa-2x mb-2"></i>
+                    <p>No unread alerts</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- App layout: sidebar + main content -->
+    <div class="app-layout">
+        <!-- Side navigation bar -->
+        <aside class="sidebar-nav">
+            <div class="sidebar-nav-inner">
+                <h2 class="sidebar-nav-heading">
+                    <i class="fas fa-compass me-2"></i>Menu
+                </h2>
+                <nav class="sidebar-nav-links">
+                    <a href="/" class="sidebar-link" id="nav-dashboard">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <a href="/insights" class="sidebar-link" id="nav-insights">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Insights</span>
+                    </a>
+                    <a href="/status" class="sidebar-link" id="nav-status">
+                        <i class="fas fa-cogs"></i>
+                        <span>System Status</span>
+                    </a>
+                    <a href="#" class="sidebar-link sidebar-link-alerts" onclick="showAlertPanel(); return false;">
+                        <i class="fas fa-bell"></i>
+                        <span>Alerts</span>
+                        <span class="sidebar-alert-badge" id="alertCount">0</span>
+                    </a>
+                </nav>
+                <hr class="sidebar-divider">
+                <div class="sidebar-quick-stats">
+                    <h3 class="sidebar-quick-stats-heading">
+                        <i class="fas fa-chart-pie me-2"></i>Quick Stats
+                    </h3>
+                    <div class="sidebar-stat">
+                        <span class="sidebar-stat-label">Total Detections</span>
+                        <span class="sidebar-stat-value" id="totalDetections">0</span>
+                    </div>
+                    <div class="sidebar-stat">
+                        <span class="sidebar-stat-label">Unread Alerts</span>
+                        <span class="sidebar-stat-value sidebar-stat-value-alert" id="totalAlerts">0</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main content area -->
+        <main class="main-content">
+            {% block content %}
+            {% endblock %}
+        </main>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer-custom">
+        <div class="container text-center">
+            <p class="mb-0">
+                <i class="fas fa-shield-alt me-2"></i>
+                © 2024 Wildlife Bioacoustic Detection System | Kenya Wildlife Service
+            </p>
+            <small class="opacity-75">AI-Powered Silent Poaching Detection</small>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Set active sidebar link from current path
+        (function() {
+            var path = window.location.pathname.replace(/\/$/, '') || '/';
+            document.querySelectorAll('.sidebar-link').forEach(function(link) {
+                link.classList.remove('active');
+                if (link.classList.contains('sidebar-link-alerts')) return;
+                var href = link.getAttribute('href').replace(/\/$/, '') || '/';
+                if (href === path) link.classList.add('active');
+            });
+        })();
+
+        // Alert Panel Functions
+        function showAlertPanel() {
+            document.getElementById('alertPanel').style.display = 'block';
+            loadUnreadAlerts();
+        }
+        
+        function hideAlertPanel() {
+            document.getElementById('alertPanel').style.display = 'none';
+        }
+        
+        // Close panel when clicking outside
+        document.addEventListener('click', function(event) {
+            const panel = document.getElementById('alertPanel');
+            const trigger = document.querySelector('.sidebar-link-alerts');
+            if (panel.style.display === 'block' && 
+                !panel.contains(event.target) && 
+                trigger && !trigger.contains(event.target)) {
+                hideAlertPanel();
+            }
+        });
+        
+        // Load unread alerts
+        async function loadUnreadAlerts() {
+            try {
+                const response = await fetch('/api/unread-alerts');
+                const data = await response.json();
+                
+                const alertList = document.getElementById('alertList');
+                const alertCount = document.getElementById('alertCount');
+                const totalAlerts = document.getElementById('totalAlerts');
+                
+                alertCount.textContent = data.count;
+                totalAlerts.textContent = data.count;
+                
+                if (data.count === 0) {
+                    alertList.innerHTML = `
+                        <div class="no-alerts">
+                            <i class="fas fa-check-circle fa-2x mb-2"></i>
+                            <p>No unread alerts</p>
+                        </div>
+                    `;
+                } else {
+                    let html = '';
+                    data.alerts.forEach(alert => {
+                        const time = new Date(alert.timestamp).toLocaleTimeString();
+                        html += `
+                            <div class="alert-item">
+                                <div>
+                                    <strong><i class="fas fa-exclamation-triangle me-2"></i>${alert.type.replace('_', ' ').toUpperCase()}</strong>
+                                    <p class="mb-1 small text-muted">${alert.message}</p>
+                                    <small class="text-muted"><i class="fas fa-clock me-1"></i>${time}</small>
+                                </div>
+                                <div class="alert-actions">
+                                    <button class="btn btn-sm btn-success" onclick="markAlertRead(${alert.id})">
+                                        <i class="fas fa-check"></i> Read
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    alertList.innerHTML = html;
+                }
+            } catch (err) {
+                console.error('Error loading alerts:', err);
+            }
+        }
+        
+        // Mark alert as read
+        async function markAlertRead(alertId) {
+            try {
+                await fetch('/api/mark-alert-read', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({ alert_id: alertId })
+                });
+                loadUnreadAlerts();
+            } catch (err) {
+                console.error('Error marking alert as read:', err);
+            }
+        }
+        
+        // Get CSRF token
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        
+        // Update sidebar active state (for child pages)
+        function updateNavActive(page) {
+            document.querySelectorAll('.sidebar-link').forEach(link => {
+                link.classList.remove('active');
+            });
+            const activeLink = document.getElementById(`nav-${page}`);
+            if (activeLink) activeLink.classList.add('active');
+        }
+    </script>
+    {% block scripts %}
+    {% endblock %}
+</body>
+</html>
