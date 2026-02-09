@@ -41,6 +41,30 @@ def detect_audio(request):
                 tmp_file.write(chunk)
             tmp_file_path = tmp_file.name
         
+        try:
+            # Try to load audio using soundfile first (more reliable on Windows)
+            import soundfile as sf
+            y, sr = sf.read(tmp_file_path, sr=22050)
+            
+            # If stereo, convert to mono
+            if len(y.shape) > 1:
+                y = np.mean(y, axis=1)
+            
+            # Ensure correct length (3 seconds at 22050 Hz)
+            target_length = 22050 * 3
+            if len(y) < target_length:
+                y = np.pad(y, (0, target_length - len(y)))
+            else:
+                y = y[:target_length]
+        except Exception as e:
+            # Fallback to librosa if soundfile fails
+            try:
+                y, sr = librosa.load(tmp_file_path, sr=22050, duration=3)
+            except Exception as e2:
+                # Clean up and return error
+                os.unlink(tmp_file_path)
+                return JsonResponse({'error': f'Failed to load audio: {str(e2)}'}, status=500)
+        
         # Classify audio
         result = classifier.predict(audio_path=tmp_file_path)
         
@@ -51,7 +75,6 @@ def detect_audio(request):
             return JsonResponse({'error': 'Failed to process audio'}, status=500)
         
         # Compare with reference sounds
-        y, sr = librosa.load(tmp_file_path, sr=22050, duration=3)
         comparison_result = sound_comparator.compare_with_references(y)
         
         # Determine if alert should be triggered
@@ -114,8 +137,30 @@ def detect_audio_data(request):
             tmp_file.write(audio_bytes)
             tmp_file_path = tmp_file.name
         
-        # Load audio
-        y, sr = librosa.load(tmp_file_path, sr=22050, duration=3)
+        try:
+            # Load audio using soundfile first (more reliable)
+            import soundfile as sf
+            y, sr = sf.read(tmp_file_path, sr=22050)
+            
+            # If stereo, convert to mono
+            if len(y.shape) > 1:
+                y = np.mean(y, axis=1)
+            
+            # Ensure correct length (3 seconds at 22050 Hz)
+            target_length = 22050 * 3
+            if len(y) < target_length:
+                y = np.pad(y, (0, target_length - len(y)))
+            else:
+                y = y[:target_length]
+            
+        except Exception as e:
+            # Fallback to librosa if soundfile fails
+            try:
+                y, sr = librosa.load(tmp_file_path, sr=22050, duration=3)
+            except Exception as e2:
+                # Clean up and return error
+                os.unlink(tmp_file_path)
+                return JsonResponse({'error': f'Failed to load audio: {str(e2)}'}, status=500)
         
         # Clean up temporary file
         os.unlink(tmp_file_path)
