@@ -21,7 +21,7 @@ class SoundComparator:
         for animal in animals:
             ref_file = os.path.join(ref_dir, f'{animal}_reference.npy')
             if os.path.exists(ref_file):
-                self.reference_sounds[animal] = np.load(ref_file)
+                self.reference_sounds[animal] = np.load(ref_file, allow_pickle=True)
             else:
                 # Generate synthetic reference sounds for demonstration
                 self.generate_reference_sound(animal, ref_file)
